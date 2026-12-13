@@ -1,0 +1,20 @@
+name: CI/CD
+
+# Run tests on every PR to main; build, push to GHCR, and bump K3s Helm tag on push to main
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  ci:
+    # Delegate pipeline logic to the shared reusable workflow in Infrastructure
+    uses: M7011E-PartyHub/Infrastructure/.github/workflows/service-ci.yml@main
+    with:
+      service_name: stats-service
+    secrets: inherit
