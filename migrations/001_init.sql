@@ -18,7 +18,10 @@ CREATE TABLE IF NOT EXISTS player_scores (
   user_id VARCHAR(128),
   score INTEGER NOT NULL,
   rank INTEGER NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  -- Prevents duplicate score rows for the same registered user in the same game
+  -- (PostgreSQL treats NULLs as distinct, so multiple guest/anonymised rows are still allowed)
+  UNIQUE (game_id, user_id)
 );
 
 -- Speeds up personal match history lookups and GDPR user deletions
