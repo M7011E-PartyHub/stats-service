@@ -14,4 +14,14 @@ export const config = {
   /** AMQP connection string for the shared RabbitMQ event bus. */
   rabbitmqUrl:
     process.env.RABBITMQ_URL ?? "amqp://partyhub:password@localhost:5672",
+
+  keycloakIssuerUrl:
+    process.env.JWT_ISSUER ??
+    process.env.KEYCLOAK_ISSUER_URL ??
+    "http://localhost:8080/realms/partyhub",
+    
+  keycloakJwksUri:
+    process.env.JWKS_URI ??
+    process.env.KEYCLOAK_JWKS_URI ??
+    "http://localhost:8080/realms/partyhub/protocol/openid-connect/certs",
 };
