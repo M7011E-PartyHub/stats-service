@@ -1,17 +1,33 @@
-import express from "express";
+import express, { type RequestHandler } from "express";
+import swaggerUi from "swagger-ui-express";
+import type { Pool } from "pg";
+import { config } from "./config.js";
+import { createKeycloakAuth } from "./auth.js";
+import { createStatsRouter } from "./routes/stats.js";
+import { openApiSpec } from "./swagger.js";
 
-/**
- * Creates and configures the Express application without starting the HTTP listener.
- * Exported as a factory so Supertest can test routes in isolation without binding a port.
- */
-export function createApp() {
+export interface AppOptions {
+  pool?: Pick<Pool, "query">;
+  requireAuth?: RequestHandler;
+}
+
+export function createApp(options: AppOptions = {}) {
   const app = express();
   app.use(express.json());
 
-  // Health endpoint required by K3s liveness and readiness probes (shared Helm chart)
   app.get("/health", (_req, res) => {
-    res.status(200).json({ status: "ok", service: "stats-service" });
+    res.json({ status: "ok", service: "stats-service" });
   });
+
+  app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
+  app.use("/api/stats/docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
+
+  if (options.pool) {
+    const requireAuth =
+      options.requireAuth ??
+      createKeycloakAuth(config.keycloakIssuerUrl, config.keycloakJwksUri);
+    app.use("/api/stats", createStatsRouter({ pool: options.pool, requireAuth }));
+  }
 
   return app;
 }

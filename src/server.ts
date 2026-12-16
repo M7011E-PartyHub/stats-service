@@ -13,7 +13,7 @@ async function main() {
   await runMigrations();
   await startConsumers(config.rabbitmqUrl, pool);
 
-  const app = createApp();
+  const app = createApp({ pool });
   app.listen(config.port, () => {
     console.log(`stats-service listening on port ${config.port}`);
   });
