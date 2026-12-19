@@ -56,8 +56,9 @@ export function createAuthMiddleware(options: AuthOptions): RequestHandler {
         roles,
       };
       next();
-    } catch {
-      res.status(401).json({ error: "Invalid or expired token" });
+    } catch (err) {
+      console.warn('[auth] JWT verification failed:', err instanceof Error ? err.message : err);
+      res.status(401).json({ error: 'Invalid or expired token' });
     }
   };
 }

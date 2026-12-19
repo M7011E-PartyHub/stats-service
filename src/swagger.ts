@@ -59,10 +59,15 @@ export const openApiSpec = {
     },
     "/api/stats/me/history": {
       get: {
-        summary: "Get authenticated user's personal match history",
+        summary: "Get paginated personal match history for the authenticated user",
         security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "page", in: "query", schema: { type: "integer", default: 1, minimum: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", default: 20, minimum: 1, maximum: 100 } },
+        ],
         responses: {
-          "200": { description: "Personal match history" },
+          "200": { description: "Paginated personal match history" },
+          "400": { description: "Invalid pagination parameters" },
           "401": { description: "Missing or invalid Bearer JWT" },
         },
       },

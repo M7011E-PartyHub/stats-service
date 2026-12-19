@@ -67,30 +67,55 @@ export function createStatsRouter({ pool, requireAuth }: StatsRouterDeps): Route
     }
   });
 
-  // GET /api/stats/me/history (JWT protected)
+  // GET /api/stats/me/history?page=1&limit=20 (JWT protected)
   router.get("/me/history", requireAuth, async (req, res) => {
     const userId = req.user!.sub;
+    const page = parsePositiveInt(req.query.page, 1, 10_000);
+    const limit = parsePositiveInt(req.query.limit, 20, 100);
+
+    if (page === null || limit === null) {
+      res.status(400).json({
+        error: "Invalid pagination parameters: page must be >= 1 and limit must be between 1 and 100",
+      });
+      return;
+    }
+
+    const offset = (page - 1) * limit;
 
     try {
-      const result = await pool.query(
-        `SELECT
-            g.id AS "gameId",
-            g.room_code AS "roomCode",
-            g.game_type AS "gameType",
-            ps.score,
-            ps.rank,
-            g.started_at AS "startedAt",
-            g.finished_at AS "finishedAt"
-        FROM player_scores ps
-        JOIN games g ON g.id = ps.game_id
-        WHERE ps.user_id = $1
-        ORDER BY g.finished_at DESC`,
-        [userId]
-      );
+      const [rowsResult, countResult] = await Promise.all([
+        pool.query(
+          `SELECT
+             g.id AS "gameId",
+             g.room_code AS "roomCode",
+             g.game_type AS "gameType",
+             ps.score,
+             ps.rank,
+             g.started_at AS "startedAt",
+             g.finished_at AS "finishedAt"
+           FROM player_scores ps
+           JOIN games g ON g.id = ps.game_id
+           WHERE ps.user_id = $1
+           ORDER BY g.finished_at DESC
+           LIMIT $2 OFFSET $3`,
+          [userId, limit, offset]
+        ),
+        pool.query(
+          `SELECT COUNT(*)::int AS "total"
+           FROM player_scores
+           WHERE user_id = $1`,
+          [userId]
+        ),
+      ]);
 
+      const total = countResult.rows[0]?.total ?? 0;
       res.json({
         userId,
-        matches: result.rows,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        matches: rowsResult.rows,
       });
     } catch (err) {
       console.error("Error fetching match history:", err);

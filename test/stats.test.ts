@@ -108,7 +108,11 @@ describe("Stats REST API", () => {
             finishedAt: "2026-12-16T10:05:00.000Z",
           },
         ],
+      })
+      .mockResolvedValueOnce({
+        rows: [{ total: 1 }],
       }),
+      
     };
 
     const app = createApp({ pool: mockPool, requireAuth });
@@ -118,7 +122,24 @@ describe("Stats REST API", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.userId).toBe("user-123");
+    expect(res.body.page).toBe(1);
+    expect(res.body.limit).toBe(20);
+    expect(res.body.total).toBe(1);
+    expect(res.body.totalPages).toBe(1);
     expect(res.body.matches).toHaveLength(1);
-    expect(mockPool.query).toHaveBeenCalledWith(expect.any(String), ["user-123"]);
+    expect(mockPool.query).toHaveBeenNthCalledWith(1, expect.any(String), ["user-123", 20, 0]);
+    expect(mockPool.query).toHaveBeenNthCalledWith(2, expect.any(String), ["user-123"]);
+  });
+
+  it("GET /api/stats/me/history returns 400 on invalid pagination params", async () => {
+    const mockPool = { query: vi.fn() };
+    const app = createApp({ pool: mockPool, requireAuth });
+
+    const res = await request(app)
+      .get("/api/stats/me/history?page=0&limit=500")
+      .set("Authorization", `Bearer ${validToken}`);
+
+    expect(res.status).toBe(400);
+    expect(mockPool.query).not.toHaveBeenCalled();
   });
 });
