@@ -17,7 +17,7 @@ export const openApiSpec = {
       LeaderboardEntry: {
         type: "object",
         properties: {
-          userId: { type: "string" },
+          displayName: { type: "string" },
           totalScore: { type: "integer" },
           gamesPlayed: { type: "integer" },
           rank: { type: "integer" },

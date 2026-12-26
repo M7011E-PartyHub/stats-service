@@ -12,11 +12,17 @@ export const pool = new Pool({
 });
 
 /**
- * Runs the initial SQL schema migration idempotently on startup.
- * Uses `CREATE TABLE IF NOT EXISTS` so multiple replicas can boot safely.
+ * Runs all SQL migrations in `migrations/` idempotently on startup in filename order.
  */
 export async function runMigrations(): Promise<void> {
-  const migrationPath = path.resolve(process.cwd(), "migrations/001_init.sql");
-  const sql = fs.readFileSync(migrationPath, "utf8");
-  await pool.query(sql);
+  const migrationsDir = path.resolve(process.cwd(), "migrations");
+  const files = fs
+    .readdirSync(migrationsDir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+
+  for (const file of files) {
+    const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
+    await pool.query(sql);
+  }
 }

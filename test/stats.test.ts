@@ -40,12 +40,12 @@ describe("Stats REST API", () => {
     expect(res.text).toContain("Swagger UI");
   });
 
-  it("GET /api/stats/leaderboard returns paginated results", async () => {
+  it("GET /api/stats/leaderboard returns paginated results without exposing userId", async () => {
     const mockPool = {
       query: vi
         .fn()
         .mockResolvedValueOnce({
-          rows: [{ userId: "user-123", totalScore: 1500, gamesPlayed: 2, rank: 1 }],
+          rows: [{ displayName: "Alice", totalScore: 1500, gamesPlayed: 2, rank: 1 }],
         })
         .mockResolvedValueOnce({ rows: [{ total: 1 }] }),
     };
@@ -59,8 +59,9 @@ describe("Stats REST API", () => {
       limit: 10,
       total: 1,
       totalPages: 1,
-      items: [{ userId: "user-123", totalScore: 1500, gamesPlayed: 2, rank: 1 }],
+      items: [{ displayName: "Alice", totalScore: 1500, gamesPlayed: 2, rank: 1 }],
     });
+    expect(res.body.items[0]).not.toHaveProperty("userId");
   });
 
   it("GET /api/stats/leaderboard returns 400 on invalid pagination params (REQ7)", async () => {
