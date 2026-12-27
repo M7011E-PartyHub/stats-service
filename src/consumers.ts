@@ -38,7 +38,7 @@ export async function handleGameFinished(
       // Persist registered `userId`s and display names only; store guests anonymously as NULL
       // so no guest PII is stored in statsdb (GDPR data minimisation).
       const userId = player.userId ?? null;
-      const rawName = (player as { displayName?: unknown }).displayName;
+      const rawName = player.displayName;
       const displayName =
         userId && typeof rawName === "string" && rawName.trim().length > 0
           ? rawName.trim().slice(0, 64)

@@ -22,7 +22,7 @@
   },
   "homepage": "https://github.com/M7011E-PartyHub/stats-service#readme",
   "dependencies": {
-    "@partyhub/events": "github:M7011E-PartyHub/partyhub-events#v1.0.0",
+    "@partyhub/events": "github:M7011E-PartyHub/partyhub-events#v1.1.0",
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "jose": "^6.3.1",
