@@ -19,14 +19,13 @@ beforeAll(async () => {
 
   try {
     await pool.query("SELECT 1");
-    const sql = fs.readFileSync(
-      path.resolve(process.cwd(), "migrations/001_init.sql"),
-      "utf8"
-    );
-    await pool.query(sql);
+    const migrationsDir = path.resolve(process.cwd(), "migrations");
+    for (const file of fs.readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort()) {
+      const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
+      await pool.query(sql);
+    }
     dbAvailable = true;
   } catch {
-    // Skip DB integration tests when Postgres is not reachable (e.g., CI without DB)
     dbAvailable = false;
   }
 });

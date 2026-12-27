@@ -35,15 +35,18 @@ export function createStatsRouter({ pool, requireAuth }: StatsRouterDeps): Route
       const [rowsResult, countResult] = await Promise.all([
         pool.query(
           `SELECT
-             user_id AS "userId",
-             SUM(score)::int AS "totalScore",
-             COUNT(*)::int AS "gamesPlayed",
-             RANK() OVER (ORDER BY SUM(score) DESC)::int AS "rank"
-           FROM player_scores
-           WHERE user_id IS NOT NULL
-           GROUP BY user_id
-           ORDER BY "totalScore" DESC, user_id ASC
-           LIMIT $1 OFFSET $2`,
+            COALESCE(
+              (ARRAY_AGG(display_name ORDER BY created_at DESC) FILTER (WHERE display_name IS NOT NULL))[1],
+              'Anonymous'
+            ) AS "displayName",
+            SUM(score)::int AS "totalScore",
+            COUNT(*)::int AS "gamesPlayed",
+            RANK() OVER (ORDER BY SUM(score) DESC)::int AS "rank"
+          FROM player_scores
+          WHERE user_id IS NOT NULL
+          GROUP BY user_id
+          ORDER BY "totalScore" DESC, user_id ASC
+          LIMIT $1 OFFSET $2`,
           [limit, offset]
         ),
         pool.query(

@@ -35,13 +35,19 @@ export async function handleGameFinished(
     }
 
     for (const player of players) {
-      // Persist registered `userId`s only; store guests anonymously as NULL
+      // Persist registered `userId`s and display names only; store guests anonymously as NULL
       // so no guest PII is stored in statsdb (GDPR data minimisation).
       const userId = player.userId ?? null;
+      const rawName = (player as { displayName?: unknown }).displayName;
+      const displayName =
+        userId && typeof rawName === "string" && rawName.trim().length > 0
+          ? rawName.trim().slice(0, 64)
+          : null;
+
       await client.query(
-        `INSERT INTO player_scores (game_id, user_id, score, rank)
-         VALUES ($1, $2, $3, $4)`,
-        [gameId, userId, player.score, player.rank]
+        `INSERT INTO player_scores (game_id, user_id, display_name, score, rank)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [gameId, userId, displayName, player.score, player.rank]
       );
     }
 
@@ -65,7 +71,7 @@ export async function handleUserDeleted(
   data: UserDeletedData
 ): Promise<void> {
   await pool.query(
-    "UPDATE player_scores SET user_id = NULL WHERE user_id = $1",
+    "UPDATE player_scores SET user_id = NULL, display_name = NULL WHERE user_id = $1",
     [data.userId]
   );
 }
